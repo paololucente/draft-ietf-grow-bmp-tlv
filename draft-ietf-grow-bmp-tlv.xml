@@ -1347,10 +1347,10 @@
         <section anchor="Acknowledgements" title="Acknowledgements" numbered="no">
             <t>
 		The authors would like to thank Jeff Haas, Camilo Cardona, Thomas Graf,
-		Pierre Francois, Ben Maddison, Tim Evens, Luuk Hendriks, Maxence Younsi,
-		Ahmed Elhassany, Colin Petrie, Dhananjay Pakti and Shunwan Zhuang for
-		their valuable input. The authors would also like to thank Greg Skinner,
-		Zongpeng Du and Mohamed Boucadair for their review.
+		Ben Maddison, Tim Evens, Luuk Hendriks, Ahmed Elhassany, Colin Petrie,
+		Dhananjay Pakti, Shunwan Zhuang and Narasimha Prasad for their valuable
+		input. The authors would also like to thank Greg Skinner, Zongpeng Du
+		and Mohamed Boucadair for their review.
             </t>
         </section>
 
