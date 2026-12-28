@@ -418,6 +418,10 @@
 	        For completeness, following is an illustration of the structure of
 		an Enterprise-specific Indexed TLV.
 	    </t>
+	    <t>
+		The Length field includes the 4-octet PEN and the TLV Value, but
+		excludes the Index field.
+	    </t>
             <figure anchor="BMP-TLV-enterprise-index-header" align="center">
                 <artwork align="center">
                     <![CDATA[
@@ -681,7 +685,7 @@
  0                   1                   2                   3
  0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-|        Type (2 octets)        |       Length (2 octets)       |
+|E|        Type (15 bits)       |     Length (2 octets)         |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 |G|      Index (2 octets)       | Timestamp Type|               ~
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
@@ -812,7 +816,10 @@
 		</section>
 		<section title="Sequence Number TLV" anchor="seq-num-tlv">
 			<t>The Sequence Number TLV carries the sequence number of a message
-			in a BMP session. For each TLV registry seeded in this document, 
+			in a BMP session. If used, this TLV MUST be present in every
+			message sent on that session. The sequence number is scoped to
+			the BMP session; a transport mapping MAY define a separate
+			per-stream sequence number. For each TLV registry seeded in this document,
 			the code point of the Sequence Number TLV is &IANA_ALL_CODE_SEQ;.</t>
 
 			<t>In BMP message types that require indexing, for example Route
@@ -841,7 +848,7 @@
 <artwork> 0                   1                   2                   3
  0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-|        Type (2 octets)        |       Length (2 octets)       |
+|E|        Type (15 bits)       |     Length (2 octets)         |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 |G|      Index (2 octets)       |                               ~
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+                               +
@@ -885,7 +892,7 @@
 <artwork> 0                   1                   2                   3
  0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-|        Type (2 octets)        |       Length (2 octets)       |
+|E|        Type (15 bits)       |     Length (2 octets)         |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 |G|      Index (2 octets)       |        Flags (Variable)       ~
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
@@ -943,6 +950,11 @@
         </section>
 
         <section title="Operational Considerations">
+            <t>
+                BMP does not define version negotiation. During a migration
+                between BMP versions, exporters SHOULD allow the version to
+                be configured separately for each BMP station.
+            </t>
             <t>
                 In Route Monitoring messages, the number of TLVs can be bound to
 		the number of NLRIs carried in the BGP Update message. This may
@@ -1300,7 +1312,7 @@
   |                  value={0x0004,   0x0005,                     |
   |                         0x0006}                               |
   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-  |0|          type=1             |         length=0x0005         |
+  |0|          type=1             |         length=0x0006         |
   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
   |0|           index=0           |     code=69   |     len=4     |
   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
