@@ -2,18 +2,14 @@
 <!DOCTYPE rfc SYSTEM "rfc2629.dtd" [
         <!ENTITY RFC2119 SYSTEM "http://xml.resource.org/public/rfc/bibxml/reference.RFC.2119.xml">
         <!ENTITY RFC8174 SYSTEM "http://xml.resource.org/public/rfc/bibxml/reference.RFC.8174.xml">
-        <!ENTITY IANA_RM_CODE_SEQ "5">
-        <!ENTITY IANA_RM_CODE_EXT_FLAGS "6">
-        <!ENTITY IANA_RM_CODE_TSTAMP "7">
-        <!ENTITY IANA_RM_CODE_GROUP "1">
-        <!ENTITY IANA_RM_CODE_VRF "2">
-        <!ENTITY IANA_RM_CODE_SP "3">
-        <!ENTITY IANA_RM_CODE_BGP_PDU "4">
+        <!ENTITY IANA_ALL_CODE_SEQ "5">
+        <!ENTITY IANA_ALL_CODE_EXT_FLAGS "6">
+        <!ENTITY IANA_ALL_CODE_TSTAMP "7">
+        <!ENTITY IANA_RM_CODE_GROUP "2">
+        <!ENTITY IANA_RM_CODE_VRF "3">
+        <!ENTITY IANA_RM_CODE_SP "1">
+        <!ENTITY IANA_RM_CODE_BGP_UPDATE "4">
         <!ENTITY IANA_SR_CODE_STATS "1">
-
-        <!ENTITY IANA_ALL_CODE_TSTAMP "TBD1">
-        <!ENTITY IANA_ALL_CODE_SEQ "TBD2">
-        <!ENTITY IANA_ALL_CODE_EXT_FLAGS "TBD3">
 
         <!ENTITY IANA_TIMESTAMP_CODE_ADJINPRE "TBD4">
         <!ENTITY IANA_TIMESTAMP_CODE_ADJINPOST "TBD5">
@@ -170,7 +166,7 @@
 			   <xref target="RFC7854">RFC 7854</xref>, allowing receivers to
 			   distinguish BMPv4 from BMPv3 and handle it explicitly</t>
 			<t>Changes the structure of Route Monitoring message type so that the
-			   BGP Update PDU is enclosed in a TLV. The BGP Message TLV is
+			   BGP Update PDU is enclosed in a TLV. The BGP UPDATE TLV is
 			   mandatory</t>
 			<t>Allows all defined BMP message types to make provision for optional
 			   TLV data.</t>
@@ -456,8 +452,8 @@
 			</t>
 			<t>
 				Message Length: Total length of the message in
-				bytes (including headers, encapsulated BGP Message
-				TLV and optional TLV data).
+				bytes (including headers, the BGP UPDATE TLV when
+				applicable, and optional TLV data).
 			</t>
 		    </list> 
                 </t>
@@ -470,11 +466,12 @@
 		    	Per-Peer Header is followed by mandatory and optional TLVs.  
 		</t>
 		<t>
-		    	The BGP Update PDU (<xref section="4.3" sectionFormat="of"
-			target="RFC4271"/>) is encoded itself as part of a BGP Message TLV
-			with code point &IANA_RM_CODE_BGP_PDU; and index set to 0.
-			A Route Monitoring message MUST contain one BGP Message TLV which
-			may be preceded or followed by other optional TLV data.
+			A Route Monitoring message MUST contain one BGP UPDATE TLV
+			(Type &IANA_RM_CODE_BGP_UPDATE;, Index 0). Its value is a single
+			BGP UPDATE PDU (<xref section="4.3" sectionFormat="of"
+			target="RFC4271"/>). Optional TLVs may precede or follow it.
+			The BGP Message TLV (Type 0) in Route Mirroring can carry
+			any BGP PDU (<xref section="4.7" sectionFormat="of" target="RFC7854"/>).
 		</t>
 		<t>
 		    	Consequently, the BGP Update PDU is not encoded as part of the message
@@ -585,7 +582,7 @@
 		</t>
 		<t>
 		    It is RECOMMENDED that the Stateless Parsing TLV is encoded
-		    preceding the BGP Message TLV in order to ease parsing of the
+		    preceding the BGP UPDATE TLV in order to ease parsing of the
 		    Route Monitoring message at the BMP station side.
 		</t>
 	    </section>
@@ -633,21 +630,19 @@
 	    </section>
 	    <section title="New TLVs in all BMP Messages" anchor="TLVinAll">
 		<t>
-			In this section some TLVs are introduced that apply to all
-			existing BMP message types and as such will need a code point
-			reserved in all TLV registries, namely: BMP Initiation Information TLVs,
-			BMP Termination Message TLVs, BMP Route Mirroring TLVs along with
-			registries defined in this document BMP Route Monitoring TLVs,
-			BMP Peer Up and Peer Down TLVs and BMP Stats Reports TLVs. We
-			thus request IANA to allocate, for each TLV, the same codepoint
+			The TLVs defined in this section use the same code points in
+			the following registries: BMP Initiation Information TLVs,
+			BMP Termination Message TLVs, BMP Peer Up and Peer Down TLVs,
+			BMP Route Mirroring TLVs, BMP Route Monitoring TLVs, and
+			BMP Stats Reports TLVs.
+			We thus request IANA to allocate, for each TLV, the same codepoint
 			value in every TLV codepoint registry of this document, as detailed
 			in their respective sections.
-
 		</t>
 		<section title="Timestamp TLV" anchor="timestamp-tlv">
 			<t>The Timestamp TLV carries one of several timestamp types
 			for a BMP message. For each TLV registry seeded in this document, 
-			the code point of the Timestamp TLV is &IANA_RM_CODE_TSTAMP;.</t>
+			the code point of the Timestamp TLV is &IANA_ALL_CODE_TSTAMP;.</t>
 
 			<t>The value of the TLV is the Timestamp Type code, defined in
 			<xref target="list-timestamp-types"></xref> followed by a 4-byte
@@ -664,10 +659,11 @@
 			<xref target="RFC8671"> </xref>, and <xref target="RFC9069"></xref>.
 			</t>
 
-			<t>The timestamp MUST NOT be set to zero to indicate unavailability. For
-			the timestamp field in the Per-Peer Header this means that it MUST always
-			be populated. The Timestamp TLV is optional; a timestamp MUST NOT be
-			included if it is not available.</t>
+			<t>The timestamp MUST NOT be set to zero to indicate unavailability.
+			Except for Message Export Time (<xref target="sec-timestamp-export"/>),
+			Timestamp TLVs are optional and MUST NOT be included for
+			timestamps that are unavailable.
+			</t>
 
 			<t>The value of the Length field is 5 bytes (1 byte for the
 			Timestamp Type field plus the length of the 4-byte "Timestamp Seconds"
@@ -770,11 +766,18 @@
 				</section>
 	
 				<section title="Message Export Time" anchor="sec-timestamp-export">
-					<t>The Message Export Time is the time at which BMP
-					generates the BMP message. This type applies to all BMP
-					messages and is unique within a BMP message. In message
-					types that require indexing the index field must be
-					included and set to zero.</t>
+					<t>Message Export Time is the time at which the exporter
+					generates the BMP message. Every BMP message MUST carry
+					this timestamp exactly once. Its value MUST NOT be zero.</t>
+					<t>For messages with a Per-Peer Header, the exporter MUST
+					set the Timestamp field in that header to the Message
+					Export Time and MUST NOT include a Timestamp TLV of
+					type Message Export Time.</t>
+					<t>For messages without a Per-Peer Header, including
+					Initiation and Termination messages, the exporter MUST
+					include a Timestamp TLV of type Message Export Time.
+					In message types that require indexing, the index field
+					MUST be included and set to zero.</t>
 				</section>
 	
 				<section title="Adj-RIB-In Time" anchor="sec-timestamp-adjin">
@@ -792,7 +795,7 @@
 					been installed in the Local-RIB, as per <xref target="RFC9069">
 					</xref>. This type is per NLRI and hence applies only to
 					message types supporting indexing. If the timestamp
-					applies to all NLRIs in a BGP PDU, index must be
+					applies to all NLRIs in a BGP PDU, index MUST be
 					zero.</t>
 				</section>
 	
@@ -810,7 +813,7 @@
 		<section title="Sequence Number TLV" anchor="seq-num-tlv">
 			<t>The Sequence Number TLV carries the sequence number of a message
 			in a BMP session. For each TLV registry seeded in this document, 
-			the code point of the Sequence Number TLV is &IANA_RM_CODE_SEQ;.</t>
+			the code point of the Sequence Number TLV is &IANA_ALL_CODE_SEQ;.</t>
 
 			<t>In BMP message types that require indexing, for example Route
 			Monitoring, the index field MUST be included and set to zero. This
@@ -854,22 +857,20 @@
 			in the Per-Peer Header, while extending the length of the field.
 			This allows for a larger range of flags to be allocated in the
 			future. For each TLV registry seeded in this document, the code 
-			point of the Extended Flags TLV is &IANA_RM_CODE_EXT_FLAGS;.</t>
+			point of the Extended Flags TLV is &IANA_ALL_CODE_EXT_FLAGS;.</t>
 
 			<t>In BMP message types that require indexing, for example Route
 			Monitoring, the index field MUST be included and set to zero. This
 			TLV MUST NOT be repeated within the same message.</t>
 
 			<t>
-			    The value of the TLV is a sequence of bytes of variable size.
-			    The minimum size of the sequence is one byte, to fit at least the
-			    already existing flags. The flags carried in this TLV are
-			    defined in the BMP Extended Peer Flags IANA registry defined
-			    by this document. The first byte of the sequence carries all
-			    flags defined prior to this document, that is Flags V, L,
-			    A, O, and F as defined in <xref target="RFC7854">Section 10.3
-			    of</xref>, <xref target="RFC8671">Section 9.1 of</xref> and
-			    <xref target="RFC9069"> Section 4.2 of</xref>.
+			    The value of the TLV is a sequence of one or more octets.
+			    Flags MUST be encoded according to the BMP Extended Peer Flags
+			    registry, irrespective of the Peer Type. The Per-Peer Header
+			    uses the flag registry for the corresponding Peer Type.</t>
+			<t>For example, for a Loc-RIB Instance Peer
+			    (<xref target="RFC9069"/>), the F flag is Flag 0 in the
+			    Per-Peer Header and Flag 4 in the Extended Flags TLV.
 			</t>
 
 			<t>The value of the Length field is the number of bytes in the
@@ -900,10 +901,12 @@
 			    Flag and Extended Flags TLV to still function.
 			</t>
 			<t>
-			    Unused bits of the first byte are declared as reserved, newly
-			    allocated bits will be carried in the following byte(s) of the
-			    sequence and counting of the bits will always start at bit zero
-			    of the first byte (i.e., first bit of the second byte will be 8).
+			    Flags are numbered consecutively across octets, starting
+			    with Flag 0 at the most significant bit of the first octet.
+			    The most significant bit of the second octet is Flag 8.
+			    Flags 5 and 6 are reserved so that new flags can be allocated
+			    in the Extended Flags TLV starting at Flag 8 without requiring
+			    a separate assignment in the Per-Peer Header.
 			</t>
 		</section>
 	    </section>
@@ -968,8 +971,9 @@
 
 		    <ul spacing="compact">
 			<li>Version change from 3 to 4 in the Common Header</li>
-			<li>The Per-Peer Header timestamp MUST NOT be zero</li>
-			<li>BGP Message TLV in Route Monitoring message</li>
+			<li>Carry Message Export Time in the Per-Peer Header or, if absent,
+			in a Timestamp TLV (<xref target="sec-timestamp-export"/>)</li>
+			<li>BGP UPDATE TLV in Route Monitoring message</li>
 			<li>Stats TLV container in Stats Report message</li>
 		    </ul>
 		</t>
@@ -988,15 +992,15 @@
 
 		<list style="symbols">
 		    <t>
-			Type = &IANA_RM_CODE_SEQ;: Sequence Number TLV. The value field is defined
+			Type = &IANA_ALL_CODE_SEQ;: Sequence Number TLV. The value field is defined
 			in <xref target="seq-num-tlv"/>.
 		    </t>
 		    <t>
-			Type = &IANA_RM_CODE_EXT_FLAGS;: Extended Flags TLV. The value field is
+			Type = &IANA_ALL_CODE_EXT_FLAGS;: Extended Flags TLV. The value field is
 			defined in <xref target="extended-flags-tlv"/>.
 		    </t>
 		    <t>
-			Type = &IANA_RM_CODE_TSTAMP;: Timestamp TLV. The value field is defined
+			Type = &IANA_ALL_CODE_TSTAMP;: Timestamp TLV. The value field is defined
 			in <xref target="timestamp-tlv"/>.
 		    </t>
 		    <t>
@@ -1012,7 +1016,7 @@
 			defined in <xref target="SpTLVinRM"/>.
 		    </t>
 		    <t>
-			Type = &IANA_RM_CODE_BGP_PDU;: BGP Message TLV. The value field is defined
+			Type = &IANA_RM_CODE_BGP_UPDATE;: BGP UPDATE TLV. The value field is defined
 			in <xref target="TLVinRM"/>.
 		    </t>
 		</list>
@@ -1040,15 +1044,15 @@
 			data. The value field is defined in <xref target="TLVinSR"/>.
                     </t>
                     <t>
-		        Type = &IANA_RM_CODE_SEQ;: Sequence Number TLV. The value field is defined
+		        Type = &IANA_ALL_CODE_SEQ;: Sequence Number TLV. The value field is defined
 			in <xref target="seq-num-tlv"/>.
 	            </t>
 	            <t>
-		        Type = &IANA_RM_CODE_EXT_FLAGS;: Extended Flags TLV. The value field is
+		        Type = &IANA_ALL_CODE_EXT_FLAGS;: Extended Flags TLV. The value field is
 			defined in <xref target="extended-flags-tlv"/>.
 	            </t>
 	            <t>
-		        Type = &IANA_RM_CODE_TSTAMP;: Timestamp TLV. The value field is defined
+		        Type = &IANA_ALL_CODE_TSTAMP;: Timestamp TLV. The value field is defined
 			in <xref target="timestamp-tlv"/>.
 	            </t>
 	        </list>
@@ -1089,26 +1093,18 @@
 		    registries will be 32767 (i.e., as opposed to current 65530).
                 </t>
 	        <t>
-		    For the same registries, this document requests IANA to allocate
-		    the code points for Timestamp TLV (&IANA_ALL_CODE_TSTAMP;), Sequence
-		    Number TLV (&IANA_ALL_CODE_SEQ;) and Extended Flags TLV
-		    (&IANA_ALL_CODE_EXT_FLAGS;). IANA is requested to assign the code
-		    points consistently to "BMP Route Monitoring TLVs" and "BMP
-		    Stats Reports TLVs" registries seeded in this document (i.e.,
-		    Timestamp TLV = &IANA_RM_CODE_TSTAMP;, etc.).
+		    For each of these four registries, this document requests IANA
+		    to allocate the same code points as in the BMP Route Monitoring
+		    TLVs and BMP Stats Reports TLVs registries: Sequence Number TLV
+		    (&IANA_ALL_CODE_SEQ;), Extended Flags TLV (&IANA_ALL_CODE_EXT_FLAGS;),
+		    and Timestamp TLV (&IANA_ALL_CODE_TSTAMP;).
                 </t>
 		<t>
-		    This document requests that IANA assign the following new code
-		    points to the "BMP Peer Flags for Peer Types 0 through 2" and the
-		    "BMP Peer Flags for Loc-RIB Instance Peer Type" registries:
-		</t>
-		<t>
-		   <ul spacing="compact">
-		       <li>Flag 5: Reserved</li>
-		       <li>Flag 6: Reserved</li>
-		       <li>Flag 7: X flag (Extended Flags). Set if the Flags are carried
-		           in the Extended Flags TLV instead of the Per-Peer Header.</li>
-		    </ul>
+		    This document requests IANA to assign Flag 7 (X flag) in both
+		    the "BMP Peer Flags for Peer Types 0 through 2" and the "BMP Peer
+		    Flags for Loc-RIB Instance Peer Type" registries. The X flag
+		    indicates the presence of the Extended Flags TLV. IANA is also
+		    requested to reserve Flags 5 and 6 in both registries.
 		</t>
 	    </section>
 
@@ -1304,7 +1300,7 @@
   |                  value={0x0004,   0x0005,                     |
   |                         0x0006}                               |
   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-  |0|          type=3             |         length=0x0005         |
+  |0|          type=1             |         length=0x0005         |
   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
   |0|           index=0           |     code=69   |     len=4     |
   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+

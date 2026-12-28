@@ -100,7 +100,7 @@ Table of Contents
    7.  Security Considerations . . . . . . . . . . . . . . . . . . .  17
    8.  Operational Considerations  . . . . . . . . . . . . . . . . .  17
    9.  Upgrading an exporter from BMPv3  . . . . . . . . . . . . . .  17
-   10. IANA Considerations . . . . . . . . . . . . . . . . . . . . .  17
+   10. IANA Considerations . . . . . . . . . . . . . . . . . . . . .  18
      10.1.  BMP Route Monitoring TLVs  . . . . . . . . . . . . . . .  18
      10.2.  BMP Stats Reports TLVs . . . . . . . . . . . . . . . . .  18
      10.3.  Changes to existing registries . . . . . . . . . . . . .  19
@@ -185,7 +185,7 @@ Internet-Draft                   BMP TLV                   November 2026
       handle it explicitly
 
    *  Changes the structure of Route Monitoring message type so that the
-      BGP Update PDU is enclosed in a TLV.  The BGP Message TLV is
+      BGP Update PDU is enclosed in a TLV.  The BGP UPDATE TLV is
       mandatory
 
    *  Allows all defined BMP message types to make provision for
@@ -451,7 +451,8 @@ Internet-Draft                   BMP TLV                   November 2026
 
 
    *  Message Length: Total length of the message in bytes (including
-      headers, encapsulated BGP Message TLV and optional TLV data).
+      headers, the BGP UPDATE TLV when applicable, and optional TLV
+      data).
 
 5.2.  TLV Data in Route Monitoring
 
@@ -460,10 +461,11 @@ Internet-Draft                   BMP TLV                   November 2026
    Monitoring message type where the Per-Peer Header is followed by
    mandatory and optional TLVs.
 
-   The BGP Update PDU (Section 4.3 of [RFC4271]) is encoded itself as
-   part of a BGP Message TLV with code point 4 and index set to 0.  A
-   Route Monitoring message MUST contain one BGP Message TLV which may
-   be preceded or followed by other optional TLV data.
+   A Route Monitoring message MUST contain one BGP UPDATE TLV (Type 4,
+   Index 0).  Its value is a single BGP UPDATE PDU (Section 4.3 of
+   [RFC4271]).  Optional TLVs may precede or follow it.  The BGP Message
+   TLV (Type 0) in Route Mirroring can carry any BGP PDU (Section 4.7 of
+   [RFC7854]).
 
    Consequently, the BGP Update PDU is not encoded as part of the
    message as was the case for BMPv3 (RFC 7854 [RFC7854]) but it is
@@ -494,9 +496,7 @@ Internet-Draft                   BMP TLV                   November 2026
    non-Group TLVs MAY point to the same Group Index, i.e., a group can
    be reused within the same Route Monitoring message.
 
-   The Group TLV type is 1.  It is RECOMMENDED that this TLV is encoded
-   first in order to ease parsing of the Route Monitoring message at the
-   BMP station side.
+
 
 
 
@@ -506,6 +506,10 @@ Lucente, et al.            Expires 20 May 2027                  [Page 9]
 Internet-Draft                   BMP TLV                   November 2026
 
 
+   The Group TLV type is 2.  It is RECOMMENDED that this TLV is encoded
+   first in order to ease parsing of the Route Monitoring message at the
+   BMP station side.
+
 5.2.2.  VRF/Table Name TLV
 
    The Value field contains a UTF-8 string whose value MUST be equal to
@@ -513,7 +517,7 @@ Internet-Draft                   BMP TLV                   November 2026
    conveyed.  The string size MUST be within the range of 1 to 255
    bytes.  This is in line with Section 5.2.1 of [RFC9069].
 
-   The VRF/Table Name TLV type is 2.
+   The VRF/Table Name TLV type is 3.
 
 5.2.3.  Stateless Parsing TLV
 
@@ -536,7 +540,7 @@ Internet-Draft                   BMP TLV                   November 2026
    in the Stateless Parsing TLV, leveraging already existing BGP
    encoders and decoders for implementers.
 
-   The Stateless Parsing TLV type is 3 and its Value is the BGP
+   The Stateless Parsing TLV type is 1 and its Value is the BGP
    Capability encoded as exactly as it would be in the BGP OPEN of the
    session.  It is thus made of all three Capability Code, Capability
    Length, and Capability Value fields defined in [RFC5492].
@@ -551,16 +555,16 @@ Internet-Draft                   BMP TLV                   November 2026
 
    *  AFI, 2 bytes, value=1
 
-   *  SAFI, 1 byte, value=1
-
-   *  Value, 1 byte, value=3
-
 
 
 Lucente, et al.            Expires 20 May 2027                 [Page 10]
 
 Internet-Draft                   BMP TLV                   November 2026
 
+
+   *  SAFI, 1 byte, value=1
+
+   *  Value, 1 byte, value=3
 
    The index of the Stateless Parsing TLV MUST be set to 0.
 
@@ -571,7 +575,7 @@ Internet-Draft                   BMP TLV                   November 2026
    in a separate Stateless Parsing TLV.
 
    It is RECOMMENDED that the Stateless Parsing TLV is encoded preceding
-   the BGP Message TLV in order to ease parsing of the Route Monitoring
+   the BGP UPDATE TLV in order to ease parsing of the Route Monitoring
    message at the BMP station side.
 
 5.3.  TLV Data in Peer Down
@@ -609,10 +613,6 @@ Internet-Draft                   BMP TLV                   November 2026
 
 
 
-
-
-
-
 Lucente, et al.            Expires 20 May 2027                 [Page 11]
 
 Internet-Draft                   BMP TLV                   November 2026
@@ -620,15 +620,13 @@ Internet-Draft                   BMP TLV                   November 2026
 
 5.6.  New TLVs in all BMP Messages
 
-   In this section some TLVs are introduced that apply to all existing
-   BMP message types and as such will need a code point reserved in all
-   TLV registries, namely: BMP Initiation Information TLVs, BMP
-   Termination Message TLVs, BMP Route Mirroring TLVs along with
-   registries defined in this document BMP Route Monitoring TLVs, BMP
-   Peer Up and Peer Down TLVs and BMP Stats Reports TLVs.  We thus
-   request IANA to allocate, for each TLV, the same codepoint value in
-   every TLV codepoint registry of this document, as detailed in their
-   respective sections.
+   The TLVs defined in this section use the same code points in the
+   following registries: BMP Initiation Information TLVs, BMP
+   Termination Message TLVs, BMP Peer Up and Peer Down TLVs, BMP Route
+   Mirroring TLVs, BMP Route Monitoring TLVs, and BMP Stats Reports
+   TLVs.  We thus request IANA to allocate, for each TLV, the same
+   codepoint value in every TLV codepoint registry of this document, as
+   detailed in their respective sections.
 
 5.6.1.  Timestamp TLV
 
@@ -650,9 +648,9 @@ Internet-Draft                   BMP TLV                   November 2026
    [RFC9069].
 
    The timestamp MUST NOT be set to zero to indicate unavailability.
-   For the timestamp field in the Per-Peer Header this means that it
-   MUST always be populated.  The Timestamp TLV is optional; a timestamp
-   MUST NOT be included if it is not available.
+   Except for Message Export Time (Section 5.6.1.1.2), Timestamp TLVs
+   are optional and MUST NOT be included for timestamps that are
+   unavailable.
 
    The value of the Length field is 5 bytes (1 byte for the Timestamp
    Type field plus the length of the 4-byte "Timestamp Seconds" field).
@@ -662,6 +660,8 @@ Internet-Draft                   BMP TLV                   November 2026
 
    The TLV structure including the index, i.e., suitable for the Route
    Monitoring message type, is illustrated in Figure 6.
+
+
 
 
 
@@ -736,10 +736,18 @@ Internet-Draft                   BMP TLV                   November 2026
 
 5.6.1.1.2.  Message Export Time
 
-   The Message Export Time is the time at which BMP generates the BMP
-   message.  This type applies to all BMP messages and is unique within
-   a BMP message.  In message types that require indexing the index
-   field must be included and set to zero.
+   Message Export Time is the time at which the exporter generates the
+   BMP message.  Every BMP message MUST carry this timestamp exactly
+   once.  Its value MUST NOT be zero.
+
+   For messages with a Per-Peer Header, the exporter MUST set the
+   Timestamp field in that header to the Message Export Time and MUST
+   NOT include a Timestamp TLV of type Message Export Time.
+
+   For messages without a Per-Peer Header, including Initiation and
+   Termination messages, the exporter MUST include a Timestamp TLV of
+   type Message Export Time.  In message types that require indexing,
+   the index field MUST be included and set to zero.
 
 5.6.1.1.3.  Adj-RIB-In Time
 
@@ -754,7 +762,7 @@ Internet-Draft                   BMP TLV                   November 2026
    The Local-RIB Time is the time at which the route has been installed
    in the Local-RIB, as per [RFC9069].  This type is per NLRI and hence
    applies only to message types supporting indexing.  If the timestamp
-   applies to all NLRIs in a BGP PDU, index must be zero.
+   applies to all NLRIs in a BGP PDU, index MUST be zero.
 
 5.6.1.1.5.  Adj-RIB-Out Time
 
@@ -770,14 +778,6 @@ Internet-Draft                   BMP TLV                   November 2026
    BMP session.  For each TLV registry seeded in this document, the code
    point of the Sequence Number TLV is 5.
 
-   In BMP message types that require indexing, for example Route
-   Monitoring, the index field MUST be included and set to zero.  This
-   TLV MUST NOT be repeated within the same message.
-
-
-
-
-
 
 
 
@@ -785,6 +785,10 @@ Lucente, et al.            Expires 20 May 2027                 [Page 14]
 
 Internet-Draft                   BMP TLV                   November 2026
 
+
+   In BMP message types that require indexing, for example Route
+   Monitoring, the index field MUST be included and set to zero.  This
+   TLV MUST NOT be repeated within the same message.
 
    Ordering of BMP messages based on timestamp becomes complicated when
    timestamps have conflicting meanings or when they are simply
@@ -833,22 +837,18 @@ Internet-Draft                   BMP TLV                   November 2026
 
 
 
-
-
-
-
 Lucente, et al.            Expires 20 May 2027                 [Page 15]
 
 Internet-Draft                   BMP TLV                   November 2026
 
 
-   The value of the TLV is a sequence of bytes of variable size.  The
-   minimum size of the sequence is one byte, to fit at least the already
-   existing flags.  The flags carried in this TLV are defined in the BMP
-   Extended Peer Flags IANA registry defined by this document.  The
-   first byte of the sequence carries all flags defined prior to this
-   document, that is Flags V, L, A, O, and F as defined in Section 10.3
-   of [RFC7854], Section 9.1 of [RFC8671] and Section 4.2 of [RFC9069].
+   The value of the TLV is a sequence of one or more octets.  Flags MUST
+   be encoded according to the BMP Extended Peer Flags registry,
+   irrespective of the Peer Type.  The Per-Peer Header uses the flag
+   registry for the corresponding Peer Type.
+
+   For example, for a Loc-RIB Instance Peer ([RFC9069]), the F flag is
+   Flag 0 in the Per-Peer Header and Flag 4 in the Extended Flags TLV.
 
    The value of the Length field is the number of bytes in the sequence.
    The Index field is not included in the length.
@@ -873,10 +873,12 @@ Internet-Draft                   BMP TLV                   November 2026
    allowing collectors that do not understand the X Flag and Extended
    Flags TLV to still function.
 
-   Unused bits of the first byte are declared as reserved, newly
-   allocated bits will be carried in the following byte(s) of the
-   sequence and counting of the bits will always start at bit zero of
-   the first byte (i.e., first bit of the second byte will be 8).
+   Flags are numbered consecutively across octets, starting with Flag 0
+   at the most significant bit of the first octet.  The most significant
+   bit of the second octet is Flag 8.  Flags 5 and 6 are reserved so
+   that new flags can be allocated in the Extended Flags TLV starting at
+   Flag 8 without requiring a separate assignment in the Per-Peer
+   Header.
 
 6.  Error Handling
 
@@ -884,11 +886,9 @@ Internet-Draft                   BMP TLV                   November 2026
    length of 65535 octets.  This may cause a BMP PDU that attempts to
    encapsulate such long messages to overflow.
 
-   A BMP exporter and a BMP station may not support the same version of
-   the protocol.  Because BMP is unidirectional, with data flowing only
-   from the exporter to the station, the station SHOULD close the BMP
-   session and log the condition as a warning; the exporter SHOULD retry
-   connecting with a non-aggressive timer.
+
+
+
 
 
 
@@ -897,6 +897,12 @@ Lucente, et al.            Expires 20 May 2027                 [Page 16]
 
 Internet-Draft                   BMP TLV                   November 2026
 
+
+   A BMP exporter and a BMP station may not support the same version of
+   the protocol.  Because BMP is unidirectional, with data flowing only
+   from the exporter to the station, the station SHOULD close the BMP
+   session and log the condition as a warning; the exporter SHOULD retry
+   connecting with a non-aggressive timer.
 
    A BMP station may not support some of the TLVs encoded by the
    exporter; the station MUST ignore unsupported TLV types;
@@ -933,16 +939,10 @@ Internet-Draft                   BMP TLV                   November 2026
    Minimum compliance when upgrading a BMP exporter from BMPv3 to BMPv4:
 
    *  Version change from 3 to 4 in the Common Header
-   *  The Per-Peer Header timestamp MUST NOT be zero
-   *  BGP Message TLV in Route Monitoring message
+   *  Carry Message Export Time in the Per-Peer Header or, if absent, in
+      a Timestamp TLV (Section 5.6.1.1.2)
+   *  BGP UPDATE TLV in Route Monitoring message
    *  Stats TLV container in Stats Report message
-
-10.  IANA Considerations
-
-   This document asks IANA to rename, create, change registration
-   procedures and available values for, and add assignments to
-   registries.
-
 
 
 
@@ -953,6 +953,12 @@ Lucente, et al.            Expires 20 May 2027                 [Page 17]
 
 Internet-Draft                   BMP TLV                   November 2026
 
+
+10.  IANA Considerations
+
+   This document asks IANA to rename, create, change registration
+   procedures and available values for, and add assignments to
+   registries.
 
 10.1.  BMP Route Monitoring TLVs
 
@@ -969,15 +975,15 @@ Internet-Draft                   BMP TLV                   November 2026
    *  Type = 7: Timestamp TLV.  The value field is defined in
       Section 5.6.1.
 
-   *  Type = 1: Group TLV.  The value field is defined in Section 5.2.1.
+   *  Type = 2: Group TLV.  The value field is defined in Section 5.2.1.
 
-   *  Type = 2: VRF/Table Name TLV.  The value field is defined in
+   *  Type = 3: VRF/Table Name TLV.  The value field is defined in
       Section 5.2.2.
 
-   *  Type = 3: Stateless Parsing TLV.  The value field is defined in
+   *  Type = 1: Stateless Parsing TLV.  The value field is defined in
       Section 5.2.3.
 
-   *  Type = 4: BGP Message TLV.  The value field is defined in
+   *  Type = 4: BGP UPDATE TLV.  The value field is defined in
       Section 5.2.
 
    Values 0 through 16383 of the "BMP Route Monitoring TLVs" registry
@@ -996,12 +1002,6 @@ Internet-Draft                   BMP TLV                   November 2026
    *  Type = 1: Stats TLV.  It encloses Stats Count and stats data.  The
       value field is defined in Section 5.4.
 
-   *  Type = 5: Sequence Number TLV.  The value field is defined in
-      Section 5.6.2.
-
-   *  Type = 6: Extended Flags TLV.  The value field is defined in
-      Section 5.6.3.
-
 
 
 
@@ -1009,6 +1009,12 @@ Lucente, et al.            Expires 20 May 2027                 [Page 18]
 
 Internet-Draft                   BMP TLV                   November 2026
 
+
+   *  Type = 5: Sequence Number TLV.  The value field is defined in
+      Section 5.6.2.
+
+   *  Type = 6: Extended Flags TLV.  The value field is defined in
+      Section 5.6.3.
 
    *  Type = 7: Timestamp TLV.  The value field is defined in
       Section 5.6.1.
@@ -1042,22 +1048,16 @@ Internet-Draft                   BMP TLV                   November 2026
    pool: the maximum available value for assignment for the registries
    will be 32767 (i.e., as opposed to current 65530).
 
-   For the same registries, this document requests IANA to allocate the
-   code points for Timestamp TLV (TBD1), Sequence Number TLV (TBD2) and
-   Extended Flags TLV (TBD3).  IANA is requested to assign the code
-   points consistently to "BMP Route Monitoring TLVs" and "BMP Stats
-   Reports TLVs" registries seeded in this document (i.e., Timestamp TLV
-   = 7, etc.).
+   For each of these four registries, this document requests IANA to
+   allocate the same code points as in the BMP Route Monitoring TLVs and
+   BMP Stats Reports TLVs registries: Sequence Number TLV (5), Extended
+   Flags TLV (6), and Timestamp TLV (7).
 
-   This document requests that IANA assign the following new code points
-   to the "BMP Peer Flags for Peer Types 0 through 2" and the "BMP Peer
-   Flags for Loc-RIB Instance Peer Type" registries:
-
-   *  Flag 5: Reserved
-   *  Flag 6: Reserved
-   *  Flag 7: X flag (Extended Flags).  Set if the Flags are carried in
-      the Extended Flags TLV instead of the Per-Peer Header.
-
+   This document requests IANA to assign Flag 7 (X flag) in both the
+   "BMP Peer Flags for Peer Types 0 through 2" and the "BMP Peer Flags
+   for Loc-RIB Instance Peer Type" registries.  The X flag indicates the
+   presence of the Extended Flags TLV.  IANA is also requested to
+   reserve Flags 5 and 6 in both registries.
 
 
 
@@ -1276,7 +1276,7 @@ Appendix A.  Wire-format Example
       |                  value={0x0004,   0x0005,                     |
       |                         0x0006}                               |
       +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-      |0|          type=3             |         length=0x0005         |
+      |0|          type=1             |         length=0x0005         |
       +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
       |0|           index=0           |     code=69   |     len=4     |
       +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
