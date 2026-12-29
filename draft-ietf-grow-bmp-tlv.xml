@@ -536,10 +536,10 @@
 		    <xref target="RFC6793">RFC 6793</xref>, and hence these can
 		    potentially be part of the <xref target="IANA-BPPF">BMP Peer
 		    flags</xref> of a Route Monitoring message. Those that are,
-		    instead, per AFI/SAFI require finer granularity and hence the
-		    need to use an indexed TLV. To maintain the consistency between
-		    BGP Capabilities, they are all carried in Stateless Parsing TLVs,
-		    regardless of their type.
+		    instead, per AFI/SAFI carry that scope in the capability encoding
+		    itself. The AFI/SAFI is not identified by the TLV Index. To
+		    maintain consistency between BGP capabilities, they are all
+		    carried in Stateless Parsing TLVs, regardless of their type.
 		</t>
 		<t>
 		    The encoding of BGP Capabilities is already generically defined 
@@ -610,7 +610,10 @@
 		    and stats data as defined in <xref target="RFC7854">Section
 		    4.8 of</xref> are all enclosed inside a Stats TLV with code
 		    point &IANA_SR_CODE_STATS;. The Stats TLV is mandatory and
-		    can be followed by optional TLV data. 
+		    can be followed by optional TLV data. If the statistics for a
+		    Stats Report message do not fit in one Stats TLV due to the
+		    16-bit Length limit, the exporter SHOULD split them across
+		    multiple Stats TLVs.
 		</t>
 		<t>
 		    While the Stats Count field could be used to discriminate

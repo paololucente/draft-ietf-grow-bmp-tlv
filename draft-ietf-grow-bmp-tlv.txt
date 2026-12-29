@@ -90,7 +90,7 @@ Table of Contents
        5.2.3.  Stateless Parsing TLV . . . . . . . . . . . . . . . .  10
      5.3.  TLV Data in Peer Down . . . . . . . . . . . . . . . . . .  11
      5.4.  TLV Data in Stats Reports . . . . . . . . . . . . . . . .  11
-     5.5.  TLV Data in Other BMP Messages  . . . . . . . . . . . . .  11
+     5.5.  TLV Data in Other BMP Messages  . . . . . . . . . . . . .  12
      5.6.  New TLVs in all BMP Messages  . . . . . . . . . . . . . .  12
        5.6.1.  Timestamp TLV . . . . . . . . . . . . . . . . . . . .  12
          5.6.1.1.  Timestamp Types . . . . . . . . . . . . . . . . .  13
@@ -529,10 +529,10 @@ Internet-Draft                   BMP TLV                   December 2026
    Some BGP capabilities are not per AFI/SAFI, like 4-byte ASN RFC 6793
    [RFC6793], and hence these can potentially be part of the BMP Peer
    flags [IANA-BPPF] of a Route Monitoring message.  Those that are,
-   instead, per AFI/SAFI require finer granularity and hence the need to
-   use an indexed TLV.  To maintain the consistency between BGP
-   Capabilities, they are all carried in Stateless Parsing TLVs,
-   regardless of their type.
+   instead, per AFI/SAFI carry that scope in the capability encoding
+   itself.  The AFI/SAFI is not identified by the TLV Index.  To
+   maintain consistency between BGP capabilities, they are all carried
+   in Stateless Parsing TLVs, regardless of their type.
 
    The encoding of BGP Capabilities is already generically defined in
    Section 4 of [RFC5492].  It includes every information needed for its
@@ -596,19 +596,19 @@ Internet-Draft                   BMP TLV                   December 2026
    The Stats Reports message is extended so that the Stats Count and
    stats data as defined in Section 4.8 of [RFC7854] are all enclosed
    inside a Stats TLV with code point 1.  The Stats TLV is mandatory and
-   can be followed by optional TLV data.
+   can be followed by optional TLV data.  If the statistics for a Stats
+   Report message do not fit in one Stats TLV due to the 16-bit Length
+   limit, the exporter SHOULD split them across multiple Stats TLVs.
 
    While the Stats Count field could be used to discriminate among stats
    data and trailing optional TLV data, it is felt that enclosing Stats
    Count and stats data inside a container TLV is cleaner by embracing a
    fully TLV'd body.
 
-5.5.  TLV Data in Other BMP Messages
 
-   All other message types defined in RFC 7854 [RFC7854] do already
-   provision for TLV data.  It is RECOMMENDED that all future BMPv4
-   message types provide optional TLV data, consistently with existing
-   message types.
+
+
+
 
 
 
@@ -617,6 +617,13 @@ Lucente, et al.            Expires 2 July 2027                 [Page 11]
 
 Internet-Draft                   BMP TLV                   December 2026
 
+
+5.5.  TLV Data in Other BMP Messages
+
+   All other message types defined in RFC 7854 [RFC7854] do already
+   provision for TLV data.  It is RECOMMENDED that all future BMPv4
+   message types provide optional TLV data, consistently with existing
+   message types.
 
 5.6.  New TLVs in all BMP Messages
 
@@ -658,13 +665,6 @@ Internet-Draft                   BMP TLV                   December 2026
    included as the "Timestamp Microseconds" field.  The Index field is
    not included in the length.
 
-   The TLV structure including the index, i.e., suitable for the Route
-   Monitoring message type, is illustrated in Figure 6.
-
-
-
-
-
 
 
 
@@ -673,6 +673,9 @@ Lucente, et al.            Expires 2 July 2027                 [Page 12]
 
 Internet-Draft                   BMP TLV                   December 2026
 
+
+   The TLV structure including the index, i.e., suitable for the Route
+   Monitoring message type, is illustrated in Figure 6.
 
     0                   1                   2                   3
     0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
@@ -717,11 +720,8 @@ Internet-Draft                   BMP TLV                   December 2026
 
                                  Table 1
 
-5.6.1.1.1.  Trigger Time
 
-   The Trigger Time is the timestamp of the event which triggered BMP to
-   report the event.  This might be a received message, a BGP peering or
-   a BMP session going down or up, etc.
+
 
 
 
@@ -729,6 +729,12 @@ Lucente, et al.            Expires 2 July 2027                 [Page 13]
 
 Internet-Draft                   BMP TLV                   December 2026
 
+
+5.6.1.1.1.  Trigger Time
+
+   The Trigger Time is the timestamp of the event which triggered BMP to
+   report the event.  This might be a received message, a BGP peering or
+   a BMP session going down or up, etc.
 
    This type applies to all BMP messages and is unique within a BMP
    message.  In message types that require indexing the index field MUST
@@ -771,12 +777,6 @@ Internet-Draft                   BMP TLV                   December 2026
    Policy and Post-Policy, as per [RFC8671].  This type is per NLRI and
    hence applies only to message types supporting indexing.  If the
    timestamp applies to all NLRIs in a BGP PDU, index MUST be zero.
-
-
-
-
-
-
 
 
 
