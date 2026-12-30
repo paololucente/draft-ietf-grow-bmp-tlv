@@ -152,7 +152,7 @@
 	   </t>
 
            <t>
-		This means that Route Monitoring, Stats Reports and Peer Down messages
+		This means Route Monitoring, Stats Reports and Peer Down messages
 		have a non-extensible format (except for the specific case of Peer Down
 		Reason Code 6 as specified in <xref target="RFC9069">Section 5.3 of</xref>).
 		In the Route Monitoring case, this prevents the transmission of parsing
@@ -297,9 +297,9 @@
             </figure>
             <t>
                 Stats Report messages are also encoded in a TLV-like fashion, as
-                documented in <xref target="RFC7854">Section 4.8 of</xref>. the
-		E-bit therefore similarly applies to these messages too, with the
-		most significant bit of Stat Type set to 1 in order to flag the
+                documented in <xref target="RFC7854">Section 4.8 of</xref>. The
+		E-bit rules therefore similarly apply to these messages, with the
+		most significant bit of Stat Type set to 1 to flag the
 		presence of a 4-byte PEN field following Stat Len field and
 		preceding Stat Data field, i.e.:
             </t>
@@ -320,17 +320,12 @@
                 </artwork>
             </figure>
             <t> 
-                While the encoding is not per se backward compatible, there
-                is no existing IANA-allocated Type value that makes use of the most
-                significant bit (which is being used in this document to define the
-                E-bit), except the experimental and reserved ones mentioned in
+                This encoding is not backward compatible with values that have
+                the most significant bit set, including those mentioned in
                 <xref target="RFC7854">Section 10.5 of</xref>,
                 <xref target="RFC7854">Section 10.6 of</xref> and
-                <xref target="RFC7854">Section 10.9 of</xref>. Of these, the
-                Experimental values are being suppressed in favor of using the E-bit
-                mechanism described in this document; the Reserved value is instead
-                excluded by the E-bit mechanism such that no PEN will be included
-                as part of the TLV.
+                <xref target="RFC7854">Section 10.9 of</xref>. In BMPv4, such
+                values use the E-bit mechanism described in this document.
             </t>
             <t>
                 Future BMPv4 message types MUST make use of the TLV encoding defined
@@ -340,10 +335,10 @@
 
 	    <section title="IANA-registered Indexed TLV Encoding" anchor="IANAIndexedTlv">
 	    <t>
-	        Route Monitoring messages may require per-NLRI TLVs. That is, there may
-		be a need to map TLVs to NLRIs contained in the BGP Update message, for
+	        Route Monitoring messages may require per-NLRI TLVs. That is, there is
+		a need to map TLVs to NLRIs contained in the BGP Update message, for
 		example, to express additional characteristics of a specific NLRI. For
-		this purpose, TLVs enclosed in a Route Monitoring message MUST be
+		this purpose, TLVs enclosed in Route Monitoring messages MUST be
 		indexed, with the index starting at one (1) to refer to the first NLRI.
 		Index zero (0) specifies that a TLV applies to all NLRIs contained in the
 		BGP Update PDU. TLVs that are message-wide rather than NLRI-specific also
@@ -417,6 +412,10 @@
 	    <t>
 	        For completeness, following is an illustration of the structure of
 		an Enterprise-specific Indexed TLV.
+	    </t>
+	    <t>
+		The Length field includes the 4-octet PEN and the TLV Value, but
+		excludes the Index field.
 	    </t>
             <figure anchor="BMP-TLV-enterprise-index-header" align="center">
                 <artwork align="center">
@@ -509,8 +508,8 @@
 		</t>
 		<t>
 		    The Group TLV type is &IANA_RM_CODE_GROUP;. It is RECOMMENDED 
-		    that this TLV is encoded first in order to ease parsing of the
-            	    Route Monitoring message at the BMP station side.
+		    that this TLV is encoded first to ease parsing of the
+		    Route Monitoring message at the BMP station.
 		</t>
 	    </section>
 	    <section title="VRF/Table Name TLV" anchor="VrfTLVinRM">
@@ -537,10 +536,10 @@
 		    <xref target="RFC6793">RFC 6793</xref>, and hence these can
 		    potentially be part of the <xref target="IANA-BPPF">BMP Peer
 		    flags</xref> of a Route Monitoring message. Those that are,
-		    instead, per AFI/SAFI require finer granularity and hence the
-		    need to use an indexed TLV. To maintain the consistency between
-		    BGP Capabilities, they are all carried in Stateless Parsing TLVs,
-		    regardless of their type.
+		    instead, per AFI/SAFI carry that scope in the capability encoding
+		    itself. The AFI/SAFI is not identified by the TLV Index. To
+		    maintain consistency between BGP capabilities, they are all
+		    carried in Stateless Parsing TLVs, regardless of their type.
 		</t>
 		<t>
 		    The encoding of BGP Capabilities is already generically defined 
@@ -577,12 +576,12 @@
 		    If no Stateless Parsing TLV is present in a Route Monitoring
 		    message, the receiver MUST fall back to use capabilities present
 		    in the BGP Open PDU contained in the relevant BMP Peer Up message
-		    in order to properly parse BGP Update PDUs. Each BGP capability
+		    to properly parse BGP Update PDUs. Each BGP capability
 		    MUST be encoded in a separate Stateless Parsing TLV.
 		</t>
 		<t>
 		    It is RECOMMENDED that the Stateless Parsing TLV is encoded
-		    preceding the BGP UPDATE TLV in order to ease parsing of the
+		    preceding the BGP UPDATE TLV to ease parsing of the
 		    Route Monitoring message at the BMP station side.
 		</t>
 	    </section>
@@ -611,7 +610,10 @@
 		    and stats data as defined in <xref target="RFC7854">Section
 		    4.8 of</xref> are all enclosed inside a Stats TLV with code
 		    point &IANA_SR_CODE_STATS;. The Stats TLV is mandatory and
-		    can be followed by optional TLV data. 
+		    can be followed by optional TLV data. If the statistics for a
+		    Stats Report message do not fit in one Stats TLV due to the
+		    16-bit Length limit, the exporter SHOULD split them across
+		    multiple Stats TLVs.
 		</t>
 		<t>
 		    While the Stats Count field could be used to discriminate
@@ -681,7 +683,7 @@
  0                   1                   2                   3
  0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-|        Type (2 octets)        |       Length (2 octets)       |
+|E|        Type (15 bits)       |     Length (2 octets)         |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 |G|      Index (2 octets)       | Timestamp Type|               ~
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
@@ -812,7 +814,10 @@
 		</section>
 		<section title="Sequence Number TLV" anchor="seq-num-tlv">
 			<t>The Sequence Number TLV carries the sequence number of a message
-			in a BMP session. For each TLV registry seeded in this document, 
+			in a BMP session. If used, this TLV MUST be present in every
+			message sent on that session. The sequence number is scoped to
+			the BMP session; a transport mapping MAY define a separate
+			per-stream sequence number. For each TLV registry seeded in this document,
 			the code point of the Sequence Number TLV is &IANA_ALL_CODE_SEQ;.</t>
 
 			<t>In BMP message types that require indexing, for example Route
@@ -841,7 +846,7 @@
 <artwork> 0                   1                   2                   3
  0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-|        Type (2 octets)        |       Length (2 octets)       |
+|E|        Type (15 bits)       |     Length (2 octets)         |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 |G|      Index (2 octets)       |                               ~
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+                               +
@@ -885,7 +890,7 @@
 <artwork> 0                   1                   2                   3
  0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-|        Type (2 octets)        |       Length (2 octets)       |
+|E|        Type (15 bits)       |     Length (2 octets)         |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 |G|      Index (2 octets)       |        Flags (Variable)       ~
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
@@ -933,6 +938,11 @@
 		an undefined Group Index MUST also be ignored. The station SHOULD log
 		the condition as a warning.  
 	    </t>
+	    <t>
+		For any TLV defined as non-repeatable, the station MUST use the first
+		instance and ignore subsequent instances; the station SHOULD log a
+		warning.
+	    </t>
         </section>
 
         <section title="Security Considerations">
@@ -943,6 +953,11 @@
         </section>
 
         <section title="Operational Considerations">
+            <t>
+                BMP does not define version negotiation. During a migration
+                between BMP versions, exporters SHOULD allow the version to
+                be configured separately for each BMP station.
+            </t>
             <t>
                 In Route Monitoring messages, the number of TLVs can be bound to
 		the number of NLRIs carried in the BGP Update message. This may
@@ -959,8 +974,8 @@
             </t>
             <t> 
                 It is RECOMMENDED that implementers making use of the Enterprise
-                Bit extension have a well-defined internal registry for privately
-                assigned code points that is also exposed to the public.
+                Bit extension have a well-defined internal registry of privately
+                assigned code points that are also exposed to the public.
             </t>
         </section>
 
@@ -1028,8 +1043,8 @@
 		    target="RFC8126">Section 4.9 of</xref>; values 16384 through 32767 MUST be
 		    assigned using the First Come First Served policy as defined in <xref
 		    target="RFC8126"> Section 4.4 of</xref>. The upper bound of the registry is
-		    65535. Values 32768 through 65534 are enterprise-specific as identified by
-		    the E-bit and therefore not IANA-assigned. Value 65535 is Reserved.
+		    65535. Values 32768 through 65535 are enterprise-specific as identified by
+		    the E-bit and therefore not IANA-assigned.
                 </t>
 	    </section>
 
@@ -1064,8 +1079,8 @@
 		    target="RFC8126">Section 4.9 of</xref>; values 16384 through 32767 MUST be
 		    assigned using the First Come First Served policy as defined in <xref
 		    target="RFC8126"> Section 4.4 of</xref>. The upper bound of the registry is
-		    65535. Values 32768 through 65534 are enterprise-specific as identified by
-		    the E-bit and therefore not IANA-assigned. Value 65535 is Reserved.
+		    65535. Values 32768 through 65535 are enterprise-specific as identified by
+		    the E-bit and therefore not IANA-assigned.
                 </t>
 	    </section>
 
@@ -1081,8 +1096,9 @@
 		    it is requested to make the range 0-16383 as Standards Action (down
 		    from current 0-32767); it also asks to make the range 16384-32767 as
 		    First Come First Served (in place of current 32768-65530).
-		    Values 32768 through 65534 are enterprise-specific as identified by
-		    the E-bit and therefore not IANA-assigned.
+		    Values 32768 through 65535 are enterprise-specific as identified by
+		    the E-bit and therefore not IANA-assigned. IANA is requested to
+		    update the existing allocations accordingly.
                 </t>                
                 <t>                         
                     This document also requests to remove the Experimental allocation
@@ -1300,7 +1316,7 @@
   |                  value={0x0004,   0x0005,                     |
   |                         0x0006}                               |
   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-  |0|          type=1             |         length=0x0005         |
+  |0|          type=1             |         length=0x0006         |
   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
   |0|           index=0           |     code=69   |     len=4     |
   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
