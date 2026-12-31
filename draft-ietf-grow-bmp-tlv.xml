@@ -10,6 +10,9 @@
         <!ENTITY IANA_RM_CODE_SP "1">
         <!ENTITY IANA_RM_CODE_BGP_UPDATE "4">
         <!ENTITY IANA_SR_CODE_STATS "1">
+        <!ENTITY IANA_PU_CODE_SENT_BGP_OPEN "TBD11">
+        <!ENTITY IANA_PU_CODE_RCVD_BGP_OPEN "TBD12">
+        <!ENTITY IANA_PU_CODE_BGP_SESSION "TBD13">
 
         <!ENTITY IANA_TIMESTAMP_CODE_ADJINPRE "TBD4">
         <!ENTITY IANA_TIMESTAMP_CODE_ADJINPOST "TBD5">
@@ -168,6 +171,8 @@
 			<t>Changes the structure of Route Monitoring message type so that the
 			   BGP Update PDU is enclosed in a TLV. The BGP UPDATE TLV is
 			   mandatory</t>
+			<t>Encapsulates the sent and received BGP OPEN PDUs and BGP
+			   session parameters in mandatory TLVs in Peer Up messages</t>
 			<t>Allows all defined BMP message types to make provision for optional
 			   TLV data.</t>
 		</list>
@@ -539,7 +544,8 @@
 		    instead, per AFI/SAFI carry that scope in the capability encoding
 		    itself. The AFI/SAFI is not identified by the TLV Index. To
 		    maintain consistency between BGP capabilities, they are all
-		    carried in Stateless Parsing TLVs, regardless of their type.
+		    carried together in a single Stateless Parsing TLV, regardless
+		    of their type.
 		</t>
 		<t>
 		    The encoding of BGP Capabilities is already generically defined 
@@ -549,16 +555,39 @@
 		    already existing BGP encoders and decoders for implementers. 
 		</t>
 		<t>
-		    The Stateless Parsing TLV type is &IANA_RM_CODE_SP; and its
-		    Value is the BGP Capability encoded as exactly as it would be in the 
-		    BGP OPEN of the session. It is thus made of all three Capability Code, 
-		    Capability Length, and Capability Value fields defined in 
-		    <xref target="RFC5492"></xref>.
+		    The Stateless Parsing TLV type is &IANA_RM_CODE_SP;. Its Value
+		    contains a concatenated sequence of zero or more BGP
+		    Capabilities, each encoded as defined in Section 4 of
+		    <xref target="RFC5492"></xref>, including the Capability Code,
+		    Capability Length, and Capability Value
+		    fields. The capabilities are not advertisements from either
+		    peer's BGP OPEN. Instead, they indicate the effective capability
+		    state that applies to the BGP UPDATE PDU carried in the Route
+		    Monitoring message. For Adj-RIB-In and Adj-RIB-Out, this is the
+		    negotiated state for the monitored RIB direction; for the
+		    Loc-RIB, it is the effective state for the Loc-RIB. Each
+		    capability with direction-specific values is encoded using its
+		    defined BGP Capability format; those values do not identify which
+		    BGP OPEN supplied the capability.
 		</t>
 		<t>
-		    For example, an ADD-PATH capability, as defined by <xref target="RFC7911">RFC
-		    7911</xref>, for IP/Unicast with value Send/Receive would be encoded as a BGP
-		    Capability as: 
+		    An exporter MUST include in the Stateless Parsing TLV all
+		    capabilities needed to parse the BGP UPDATE PDU that follows,
+		    and MUST NOT include capabilities that do not affect its
+		    parsing. The Stateless Parsing TLV MUST NOT be repeated in a
+		    Route Monitoring message. When present, it provides the complete
+		    set of capabilities for parsing that PDU; the receiver MUST NOT
+		    supplement this set with capabilities from the BGP OPEN PDU
+		    in the relevant BMP Peer Up message. A zero-length Value is
+		    valid and indicates that no capabilities are needed to parse
+		    the BGP UPDATE PDU and MUST NOT trigger fallback to the Peer Up
+		    capabilities.
+		</t>
+		<t>
+		    For example, an ADD-PATH capability for IP/Unicast with
+		    Capability Value 3 (Send/Receive) is encoded as follows. The
+		    Send/Receive value is shown for completeness of the wire
+		    encoding; it does not signal a direction in this TLV.
 		</t>
 		<t>
 		    <list style="symbols">
@@ -575,9 +604,8 @@
 		<t>
 		    If no Stateless Parsing TLV is present in a Route Monitoring
 		    message, the receiver MUST fall back to use capabilities present
-		    in the BGP Open PDU contained in the relevant BMP Peer Up message
-		    to properly parse BGP Update PDUs. Each BGP capability
-		    MUST be encoded in a separate Stateless Parsing TLV.
+		    in the BGP OPEN PDU contained in the relevant BMP Peer Up
+		    message to properly parse the BGP UPDATE PDU.
 		</t>
 		<t>
 		    It is RECOMMENDED that the Stateless Parsing TLV is encoded
@@ -586,6 +614,57 @@
 		</t>
 	    </section>
         </section>
+	    <section title="TLV Data in Peer Up" anchor="TLVinPU">
+		<t>
+		    The BMPv4 Peer Up message retains the fields defined in
+		    <xref section="4.10" sectionFormat="of" target="RFC7854"/>,
+		    except that the Local Address, Local Port, and Remote Port
+		    fields, and the BGP OPEN PDU sent by the peer identified in the
+		    Per-Peer Header and the BGP OPEN PDU received by that peer, are
+		    carried in TLVs instead of appearing as unencapsulated fields.
+		</t>
+		<t>
+		    After the Per-Peer Header, a Peer Up message MUST contain
+		    exactly one BGP Session TLV
+		    (Type &IANA_PU_CODE_BGP_SESSION;), exactly one Sent BGP OPEN TLV
+		    (Type &IANA_PU_CODE_SENT_BGP_OPEN;), and exactly one Received BGP
+		    OPEN TLV (Type &IANA_PU_CODE_RCVD_BGP_OPEN;). The Value of the
+		    BGP Session TLV contains, in order, the Local Address, Local
+		    Port, and Remote Port fields, encoded as specified in
+		    <xref section="4.10" sectionFormat="of" target="RFC7854"/>.
+		    Its Length field MUST be 20.
+		</t>
+		<t>
+		    The BGP OPEN TLVs each contain the complete corresponding BGP
+		    OPEN PDU, including its BGP message header. The Length field
+		    of each BGP OPEN TLV MUST equal the length of the BGP OPEN PDU
+		    it contains. The Sent BGP OPEN TLV contains the OPEN sent by
+		    the peer identified in the Per-Peer Header; the Received BGP
+		    OPEN TLV contains the OPEN received by that peer.
+		</t>
+		<t>
+		    The BGP Session TLV MUST precede the Sent BGP OPEN and Received
+		    BGP OPEN TLVs. The order of those two BGP OPEN TLVs is not
+		    significant. Other optional TLVs MAY follow them. The Local
+		    Address, Local Port, Remote Port, and BGP OPEN PDUs MUST NOT
+		    also be included as unencapsulated fields. A BMP station that
+		    receives a Peer Up message that omits any of the three required
+		    TLVs, includes more than one instance of any of them, or
+		    contains an invalid BGP OPEN PDU in either OPEN TLV MUST treat
+		    the message as malformed and terminate the BMP session.
+		</t>
+		<t>
+		    The BGP Session TLV Value is 20 octets: 16 octets for the Local
+		    Address, followed by 2 octets for the Local Port and 2 octets
+		    for the Remote Port. The Local Address uses the 16-octet
+		    representation specified in <xref section="4.10"
+		    sectionFormat="of" target="RFC7854"/>; each port is an
+		    unsigned 16-bit integer in network byte order. A BMP station
+		    that receives a BGP Session TLV whose Length is not 20 MUST
+		    treat the Peer Up message as malformed and terminate the BMP
+		    session.
+		</t>
+	    </section>
 	    <section title="TLV Data in Peer Down" anchor="TLVinPD">
 		<t>
 		    The Peer Down Notification message type (<xref section="4.9"
@@ -920,8 +999,31 @@
         <section title="Error Handling" anchor="ErrHdl">
 	    <t>
 		<xref target="RFC8654">RFC 8654</xref> permits BGP Update and other
-		messages to grow to a length of 65535 octets. This may cause a BMP
-		PDU that attempts to encapsulate such long messages to overflow.
+		messages to grow to a length of 65535 octets. An exporter MUST
+		validate each BMP PDU before transmission, including each TLV Length
+		and NLRI Index, to ensure that all values are representable. The TLV
+		Length field is 16 bits, and the NLRI Index field is 15 bits, with
+		the remaining bit used as the Group flag.
+	    </t>
+	    <t>
+		To reduce the size of a PDU, the exporter MUST NOT change the
+		semantics of the monitored RIB state.
+		It MAY distribute the information across multiple complete BMP
+		messages, where doing so preserves that state, and MAY omit optional
+		or non-essential TLVs. If the PDU cannot be made to fit without
+		losing or changing monitored information, the exporter MUST discard
+		it, log the condition, and terminate the BMP session using the
+		"Message Too Large" termination reason.
+	    </t>
+	    <t>
+		After terminating a session for this reason, the exporter SHOULD
+		wait for a retry interval before reconnecting.
+	    </t>
+	    <t>
+		A BMP station MUST validate the BMP PDU and TLV lengths it receives.
+		If a declared length extends beyond the enclosing BMP PDU, or if
+		the station cannot process a PDU because it exceeds a supported size
+		limit, the station MUST close the BMP session and log the condition.
 	    </t>
 	    <t>
 		A BMP exporter and a BMP station may not support the same version
@@ -990,6 +1092,8 @@
 			in a Timestamp TLV (<xref target="sec-timestamp-export"/>)</li>
 			<li>BGP UPDATE TLV in Route Monitoring message</li>
 			<li>Stats TLV container in Stats Report message</li>
+			<li>BGP Session TLV in Peer Up message</li>
+			<li>Sent and Received BGP OPEN TLVs in Peer Up message</li>
 		    </ul>
 		</t>
         </section>
@@ -1116,11 +1220,34 @@
 		    and Timestamp TLV (&IANA_ALL_CODE_TSTAMP;).
                 </t>
 		<t>
+		    IANA is requested to assign the following code points in the
+		    "BMP Peer Up and Peer Down TLVs" registry. These TLV types are
+		    used only in BMP Peer Up messages:
+		    <list style="symbols">
+			<t>Type = &IANA_PU_CODE_BGP_SESSION;: BGP Session TLV, defined
+			in <xref target="TLVinPU"/>.</t>
+			<t>Type = &IANA_PU_CODE_SENT_BGP_OPEN;: Sent BGP OPEN TLV, defined
+			in <xref target="TLVinPU"/>.</t>
+			<t>Type = &IANA_PU_CODE_RCVD_BGP_OPEN;: Received BGP OPEN TLV,
+			defined in <xref target="TLVinPU"/>.</t>
+		    </list>
+		</t>
+		<t>
 		    This document requests IANA to assign Flag 7 (X flag) in both
 		    the "BMP Peer Flags for Peer Types 0 through 2" and the "BMP Peer
 		    Flags for Loc-RIB Instance Peer Type" registries. The X flag
 		    indicates the presence of the Extended Flags TLV. IANA is also
 		    requested to reserve Flags 5 and 6 in both registries.
+		</t>
+		<t>
+		    IANA is requested to assign a new code point in the "BMP
+		    Termination Message Reason Codes" registry:
+		    <list style="symbols">
+			<t>Code = TBD: Message Too Large. The exporter terminated the
+			BMP session because it could not encode a BMP message within
+			the protocol's size limits without losing or changing
+			monitored information.</t>
+		    </list>
 		</t>
 	    </section>
 
@@ -1277,8 +1404,9 @@
                     </t>
 		    <t>
 			a Stateless Parsing TLV with index 0x0000, stating that
-			the Add-Path Capability is set to Both (Snd/Rcv) for the
-			IPv4 Unicast address family in the BGP UPDATE.
+			NLRIs for the IPv4 Unicast address family in the BGP
+			UPDATE are encoded with Path Identifiers (the
+			Send/Receive value is ignored).
 		    </t>
                     <t>
 			a TLV pertaining to NLRI 7
